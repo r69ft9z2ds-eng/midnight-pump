@@ -1,0 +1,76 @@
+name: Build Quest APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      output:
+        description: Package type to export
+        required: true
+        default: apk
+        type: choice
+        options:
+          - apk
+          - aab
+
+env:
+  UNITY_VERSION: 6000.0.58f2
+
+jobs:
+  build:
+    name: Build Midnight Pump for Meta Quest
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc || true
+          df -h
+
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-Quest-${{ env.UNITY_VERSION }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-Quest-${{ env.UNITY_VERSION }}-
+            Library-Quest-
+
+      - name: Build Android player
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.0.58f2
+          containerRegistryImageVersion: "4"
+          targetPlatform: Android
+          androidExportType: ${{ inputs.output == 'aab' && 'androidAppBundle' || 'androidPackage' }}
+          buildMethod: MidnightPump.Editor.QuestBuildScript.BuildQuestApkBatch
+          manualExit: true
+          customParameters: -midnightOutput ${{ inputs.output }}
+          versioning: None
+
+      - name: Confirm package exists
+        run: |
+          ls -la Builds || true
+          if [ "${{ inputs.output }}" = "aab" ]; then
+            test -f Builds/MidnightPump.aab
+          else
+            test -f Builds/MidnightPump.apk
+          fi
+
+      - name: Upload Quest package
+        uses: actions/upload-artifact@v4
+        with:
+          name: MidnightPump-${{ inputs.output }}
+          path: |
+            Builds/MidnightPump.apk
+            Builds/MidnightPump.aab
+          if-no-files-found: error
+          retention-days: 14
