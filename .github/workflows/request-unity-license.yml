@@ -12,19 +12,134 @@ jobs:
   activation:
     name: Request manual activation file
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - name: Request manual activation file
-        id: activation
-        # v2.1.0 is the last v2 release that still writes a .alf.
-        # The floating @v2 tag is v2.2, which exits without creating the file.
-        uses: game-ci/unity-request-activation-file@v2.1.0
-        with:
-          unityVersion: ${{ inputs.unityVersion }}
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc || true
+          df -h
+
+      - name: Resolve published Unity editor image
+        id: image
+        env:
+          UNITY_VERSION: ${{ inputs.unityVersion }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$UNITY_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+[a-z][0-9]+$ ]]; then
+            echo "::error::Invalid Unity version '${UNITY_VERSION}'."
+            exit 1
+          fi
+
+          # unity-request-activation-file@v2.1.0 rejects 6000.x strings.
+          # Resolve the published unityci/editor tag from Docker Hub instead.
+          resolved=""
+          for candidate in \
+            "ubuntu-${UNITY_VERSION}-base-4" \
+            "ubuntu-${UNITY_VERSION}-base-3" \
+            "ubuntu-${UNITY_VERSION}-linux-il2cpp-4" \
+            "ubuntu-${UNITY_VERSION}-linux-il2cpp-3"; do
+            status="$(curl -sS -o /tmp/unityci-tag.json -w "%{http_code}" \
+              "https://hub.docker.com/v2/repositories/unityci/editor/tags/${candidate}")"
+            echo "Docker Hub ${candidate}: HTTP ${status}"
+            if [ "$status" = "200" ]; then
+              resolved="unityci/editor:${candidate}"
+              break
+            fi
+          done
+
+          if [ -z "$resolved" ]; then
+            echo "::error::No published unityci/editor image found for Unity ${UNITY_VERSION}."
+            exit 1
+          fi
+
+          echo "Using ${resolved}"
+          echo "image=${resolved}" >> "$GITHUB_OUTPUT"
+
+      - name: Create manual activation file
+        env:
+          UNITY_VERSION: ${{ inputs.unityVersion }}
+          UNITY_IMAGE: ${{ steps.image.outputs.image }}
+        run: |
+          set -euo pipefail
+          mkdir -p activation
+          chmod 777 activation
+          docker pull "$UNITY_IMAGE"
+
+          collect_alf() {
+            local cid="$1"
+            docker cp "${cid}:/github/workspace/." activation/ || true
+            docker cp "${cid}:/Unity_v${UNITY_VERSION}.alf" "activation/Unity_v${UNITY_VERSION}.alf" 2>/dev/null || true
+            docker cp "${cid}:/root/Unity_v${UNITY_VERSION}.alf" "activation/Unity_v${UNITY_VERSION}.alf" 2>/dev/null || true
+            docker cp "${cid}:/tmp/Unity_v${UNITY_VERSION}.alf" "activation/Unity_v${UNITY_VERSION}.alf" 2>/dev/null || true
+          }
+
+          # GameCI documents that Unity writes Unity_vVERSION.alf and then
+          # exits 0 or 1. Keep the container so the file can be copied out.
+          cid="$(docker create \
+            --workdir /github/workspace \
+            --env "UNITY_VERSION=${UNITY_VERSION}" \
+            --env HOME=/github/workspace \
+            --volume "$PWD/activation:/github/workspace" \
+            "$UNITY_IMAGE" \
+            unity-editor \
+            -batchmode \
+            -nographics \
+            -logFile /dev/stdout \
+            -quit \
+            -createManualActivationFile)"
+
+          set +e
+          docker start -a "$cid"
+          start_status=$?
+          set -e
+
+          unity_exit="$(docker inspect -f '{{.State.ExitCode}}' "$cid")"
+          echo "unity-editor exit code: ${unity_exit} (docker start: ${start_status})"
+          collect_alf "$cid"
+          docker rm "$cid" >/dev/null
+
+          if [ "$unity_exit" != "0" ] && [ "$unity_exit" != "1" ]; then
+            echo "unity-editor exited with ${unity_exit}; continuing if a .alf can still be generated."
+          fi
+
+          if ! ls activation/*.alf >/dev/null 2>&1; then
+            echo "Unity 6 did not write a .alf from -createManualActivationFile."
+            echo "Generating Unity_v${UNITY_VERSION}.alf with the licensing client in the same image."
+            docker run --rm \
+              --workdir /github/workspace \
+              --env "UNITY_VERSION=${UNITY_VERSION}" \
+              --volume "$PWD/activation:/github/workspace" \
+              "$UNITY_IMAGE" \
+              /opt/unity/Editor/Data/Resources/Licensing/Client/Unity.Licensing.Client \
+              --generate-alf-request \
+              --activation-product-name Unity \
+              --activation-product-version "$UNITY_VERSION" \
+              --activation-file-path "/github/workspace/Unity_v${UNITY_VERSION}.alf"
+          fi
+
+          echo "Activation workspace:"
+          ls -la activation
+          find activation -maxdepth 1 -name '*.alf' -print
+
+          alf_count="$(find activation -maxdepth 1 -name '*.alf' | wc -l)"
+          if [ "$alf_count" -lt 1 ]; then
+            echo "::error::Unity did not write a .alf activation file."
+            exit 1
+          fi
+
+          expected="activation/Unity_v${UNITY_VERSION}.alf"
+          if [ ! -f "$expected" ]; then
+            found="$(find activation -maxdepth 1 -name '*.alf' | head -n 1)"
+            cp "$found" "$expected"
+          fi
+
+          test -s "$expected"
+          echo "Wrote ${expected}"
 
       - name: Upload activation request
         uses: actions/upload-artifact@v4
         with:
           name: Unity-Activation-Request
-          path: ${{ steps.activation.outputs.filePath }}
+          path: activation/*.alf
           if-no-files-found: error
           retention-days: 7

@@ -14,6 +14,10 @@ on:
 
 env:
   UNITY_VERSION: 6000.0.58f2
+  # GameCI publishes Android images as *-android-*, not *-android-il2cpp-*.
+  # IL2CPP is included in the android module. Generation 4 is the current
+  # published image line for Unity 6000.0.58f2.
+  UNITY_IMAGE_VERSION: "4"
 
 jobs:
   build:
@@ -30,6 +34,22 @@ jobs:
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc || true
           df -h
+
+      - name: Resolve published Android editor image
+        id: image
+        run: |
+          set -euo pipefail
+          tag="ubuntu-${UNITY_VERSION}-android-${UNITY_IMAGE_VERSION}"
+          status="$(curl -sS -o /tmp/unityci-android-tag.json -w "%{http_code}" \
+            "https://hub.docker.com/v2/repositories/unityci/editor/tags/${tag}")"
+          echo "Docker Hub ${tag}: HTTP ${status}"
+          if [ "$status" != "200" ]; then
+            echo "::error::Published image unityci/editor:${tag} was not found."
+            echo "GameCI Android IL2CPP builds use the android module tag, for example ubuntu-6000.0.58f2-android-4."
+            exit 1
+          fi
+          echo "image=unityci/editor:${tag}" >> "$GITHUB_OUTPUT"
+          echo "Using unityci/editor:${tag}"
 
       - name: Cache Unity Library
         uses: actions/cache@v4
@@ -48,6 +68,7 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           unityVersion: 6000.0.58f2
+          customImage: ${{ steps.image.outputs.image }}
           containerRegistryImageVersion: "4"
           targetPlatform: Android
           androidExportType: ${{ inputs.output == 'aab' && 'androidAppBundle' || 'androidPackage' }}
