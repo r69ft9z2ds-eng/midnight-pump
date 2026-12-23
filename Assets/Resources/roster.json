@@ -1,0 +1,104 @@
+{
+  "locals": [
+    {
+      "id": "R-1042",
+      "name": "Mara Voss",
+      "dob": "1994-03-18",
+      "idNumber": "MP-441902",
+      "expires": "2028-03-18",
+      "furColor": "Chestnut",
+      "trait": "Red knit cap",
+      "accessory": "cap",
+      "greeting": "Evening. Just the usual, please."
+    },
+    {
+      "id": "R-1108",
+      "name": "Ellis Quinn",
+      "dob": "1987-11-02",
+      "idNumber": "MP-228174",
+      "expires": "2027-11-02",
+      "furColor": "Slate",
+      "trait": "Round glasses",
+      "accessory": "glasses",
+      "greeting": "Long night. Coffee and a sandwich."
+    },
+    {
+      "id": "R-1215",
+      "name": "Pia Calder",
+      "dob": "2001-07-29",
+      "idNumber": "MP-903355",
+      "expires": "2029-07-29",
+      "furColor": "Honey",
+      "trait": "Gold hoop earring",
+      "accessory": "earring",
+      "greeting": "Hi! Can you ring these up quick?"
+    },
+    {
+      "id": "R-1330",
+      "name": "Jonah Peck",
+      "dob": "1979-01-12",
+      "idNumber": "MP-117640",
+      "expires": "2027-01-12",
+      "furColor": "Umber",
+      "trait": "Blue work vest",
+      "accessory": "vest",
+      "greeting": "Pumps are quiet tonight. Need smokes and jerky."
+    },
+    {
+      "id": "R-1404",
+      "name": "Nia Holt",
+      "dob": "1998-09-05",
+      "idNumber": "MP-662018",
+      "expires": "2028-09-05",
+      "furColor": "Russet",
+      "trait": "Green scarf",
+      "accessory": "scarf",
+      "greeting": "You're the midnight clerk, right? Roster should have me."
+    },
+    {
+      "id": "R-1522",
+      "name": "Theo Brant",
+      "dob": "1991-12-21",
+      "idNumber": "MP-774291",
+      "expires": "2027-12-21",
+      "furColor": "Charcoal",
+      "trait": "White name badge",
+      "accessory": "badge",
+      "greeting": "Same as always. Don't make me spell it."
+    },
+    {
+      "id": "R-1609",
+      "name": "Lumen Adeyemi",
+      "dob": "2000-04-14",
+      "idNumber": "MP-350887",
+      "expires": "2029-04-14",
+      "furColor": "Auburn",
+      "trait": "Silver nose ring",
+      "accessory": "nosering",
+      "greeting": "Hey. ID's current. I checked this morning."
+    },
+    {
+      "id": "R-1711",
+      "name": "Chris Dalloway",
+      "dob": "1984-06-30",
+      "idNumber": "MP-519043",
+      "expires": "2028-06-30",
+      "furColor": "Taupe",
+      "trait": "Black beanie",
+      "accessory": "beanie",
+      "greeting": "Cold out. Just grabbing a few things."
+    }
+  ],
+  "items": [
+    { "sku": "COF-01", "name": "Night Roast Coffee", "price": 2.49, "color": "#6B3A2A" },
+    { "sku": "SND-02", "name": "Egg Salad Sandwich", "price": 4.25, "color": "#D8C27A" },
+    { "sku": "JER-03", "name": "Pepper Jerky", "price": 3.75, "color": "#8C3B2A" },
+    { "sku": "CHP-04", "name": "Salt Chips", "price": 1.89, "color": "#E0B43A" },
+    { "sku": "SOD-05", "name": "Cola Can", "price": 1.50, "color": "#B4232C" },
+    { "sku": "WAT-06", "name": "Spring Water", "price": 1.25, "color": "#4F8FBF" },
+    { "sku": "CND-07", "name": "Mint Tin", "price": 2.10, "color": "#3E8F6A" },
+    { "sku": "BAT-08", "name": "AA Batteries", "price": 5.40, "color": "#D0D4DA" },
+    { "sku": "MAP-09", "name": "County Map", "price": 3.00, "color": "#C9B48A" },
+    { "sku": "GUM-10", "name": "Spearmint Gum", "price": 1.15, "color": "#7BC47F" }
+  ]
+}
