@@ -26,7 +26,7 @@ Open https://id.unity.com and sign up for a **Unity Personal** account. Remember
 6. Open the finished run and download the **Unity-Activation-Request** artifact.
 7. Unzip it. Inside is a `.alf` file.
 
-The workflow uses `game-ci/unity-request-activation-file` **v2.1.0**. The floating `@v2` tag now points at v2.2, which refuses to write the file, so the workflow pins the last v2 release that still produces a `.alf`.
+The workflow starts the published `unityci/editor` image for `6000.0.58f2` and asks Unity to write `Unity_v6000.0.58f2.alf`. GameCI’s `unity-request-activation-file` action rejects Unity 6 version strings such as `6000.0.58f2`, so this repo generates the `.alf` from the editor image. If the editor command does not write the file, the same image’s licensing client creates it. Unity may exit with code 0 or 1 after a successful request; the run succeeds when the `.alf` file exists.
 
 ### 4. Turn the `.alf` into a `.ulf`
 
